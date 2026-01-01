@@ -1,0 +1,994 @@
+{
+  "name": "Timely_question",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "// 1. Get all incoming items from the previous node\nconst items = $input.all();\n\n// 2. Create an array to store the result list\nconst result = [];\n\n// 3. Iterate over each item to map \"Speaker\" (Key) to \"buffer_text\" (Value)\nitems.forEach(item => {\n  const text = item.json.buffer_text;\n  const speaker = item.json.Speaker;\n\n  // Ensure both speaker and text exist\n  if (speaker && text) {\n    // Create a new object for every distinct piece of text\n    // This keeps \"Harsh: hello\" and \"Harsh: hi\" as separate entries\n    result.push({ [speaker]: text });\n  }\n});\n\n// 4. Return the result as a single item containing the list\nreturn [\n  {\n    json: {\n      transcript: result\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1312,
+        208
+      ],
+      "id": "a223f5ba-f831-4180-9951-eb95f45da328",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "4d78f5e5-8d34-4af9-9bae-3505cbc41bf7",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1920,
+        224
+      ],
+      "id": "fc5b3d7f-8817-4f9b-a71c-f21d3570a3ee",
+      "name": "Webhook1",
+      "webhookId": "4d78f5e5-8d34-4af9-9bae-3505cbc41bf7"
+    },
+    {
+      "parameters": {
+        "jsCode": "return[{\n  json:{\n    \"suggested_questions\":JSON.parse($input.first().json.suggestion_questions),\n    \"reason\": $input.first().json.reason\n    \n  }\n}]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        0
+      ],
+      "id": "c311f72a-572b-48e2-bb9e-0cbcea78bde6",
+      "name": "Code in JavaScript5"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        592,
+        80
+      ],
+      "id": "a2815a9e-9707-467d-90dd-d30572f3aede",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "url": "https://us-west-2.recall.ai/api/v1/bot",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "metadata__my_ref_id",
+              "value": "={{ $('Webhook1').first().json.body.url.split('/').pop().split('?')[0] }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Token c20b154d1fa8350b7910a3522e91cfe6991adbb7"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1504,
+        592
+      ],
+      "id": "2a30e7b5-4401-4688-80a8-76e4733f9a52",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://us-west-2.recall.ai/api/v1/bot/' +$json.results[0].id  + '/pause_recording/' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Token c20b154d1fa8350b7910a3522e91cfe6991adbb7"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1136,
+        496
+      ],
+      "id": "1550b68e-9229-4c69-b082-79ac635efd6c",
+      "name": "Pause Recording"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://us-west-2.recall.ai/api/v1/bot/' +$json.results[0].id  + '/resume_recording/' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Token c20b154d1fa8350b7910a3522e91cfe6991adbb7"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1136,
+        704
+      ],
+      "id": "a65ede6b-7cbe-4f58-bbfd-a1b666848d77",
+      "name": "Resume Recording"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Switch1').first().json.body.status }}",
+                    "rightValue": "pause_bot",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "3fc754ee-ae09-476b-8cef-2a70b146f631"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "158ff5e0-65da-436f-a074-300c18238485",
+                    "leftValue": "={{ $('Switch1').first().json.body.status }}",
+                    "rightValue": "resume_bot",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        -1312,
+        592
+      ],
+      "id": "9f6323cc-027b-433b-b6a3-d181e3c39ec8",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.status }}",
+                    "rightValue": "auto_poll",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "ae614a31-fa32-4bd3-b223-12c9f3c5da5e"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Questions"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b7dca80f-9896-4a34-967e-715561dfb980",
+                    "leftValue": "={{ $json.body.status }}",
+                    "rightValue": "auto_poll",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEquals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "pause/resume"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        -1728,
+        224
+      ],
+      "id": "33447367-823d-40ff-847e-1352e1491a9c",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "ZiL61fN1grCpM3ot",
+          "mode": "list",
+          "cachedResultName": "Prompt_database",
+          "cachedResultUrl": "/projects/KVPeIgLc6UdWw7oK/datatables/ZiL61fN1grCpM3ot"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        -1136,
+        208
+      ],
+      "id": "a193066d-f692-4587-bc1e-d964e3f301a1",
+      "name": "Get row(s)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get all incoming items from the previous node\nconst items = $input.all();\n\n// 2. Create an array to store the result list\nconst result = [];\n\n// 3. Iterate over each item to map \"Speaker\" (Key) to \"buffer_text\" (Value)\nitems.forEach(item => {\n  const keyword = item.json.keyword_context;\n  const example = item.json.Example_sentence;\n  const id = item.json.id;\n  // Ensure both speaker and text exist\n  if (true) {\n    // Create a new object for every distinct piece of text\n    // This keeps \"Harsh: hello\" and \"Harsh: hi\" as separate entries\n    result.push({ \"keyword\": keyword,\n                \"example\": example,\n                \"id\": id});\n  }\n});\n\n// 4. Return the result as a single item containing the list\nreturn [\n  {\n    json: {\n      \"output\": result\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -960,
+        208
+      ],
+      "id": "33d8fe7c-b430-4af7-a063-df05e06f67db",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b856407e-b541-4363-aa50-d4a9131e4a4f",
+              "leftValue": "={{$('Message a model').first().json.output.first().content.first().text.parseJson().id}}",
+              "rightValue": "={{ 0 }}",
+              "operator": {
+                "type": "number",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "7374e529-9117-4e2f-9562-22421b760209",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "72d7fc50-1dec-46cd-aa72-ec1e8bba922b",
+              "leftValue": "={{$('Message a model').first().json.output.first().content.first().text.parseJson().id}}",
+              "rightValue": "={{ 100 }}",
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -64,
+        288
+      ],
+      "id": "6c0b6ec4-66e0-44a5-8ebf-ed879847b95b",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "ZiL61fN1grCpM3ot",
+          "mode": "list",
+          "cachedResultName": "Prompt_database",
+          "cachedResultUrl": "/projects/KVPeIgLc6UdWw7oK/datatables/ZiL61fN1grCpM3ot"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{$('Message a model').first().json.output.first().content.first().text.parseJson().id}}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2f0a02d7-29bd-4333-acb4-eca93b7d3692",
+      "name": "Get row(s)1"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "3lO8PJJkjrN9OoEo",
+          "mode": "list",
+          "cachedResultName": "Questions",
+          "cachedResultUrl": "/projects/KVPeIgLc6UdWw7oK/datatables/3lO8PJJkjrN9OoEo"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ref_id": "={{$('Message a model').first().json.output.first().content.first().text.parseJson().id}}",
+            "meeting_id": "={{ ($('Webhook1').first().json.body.url.split('/').last()).toString() }}",
+            "Questions": "={{ $('Respond to Webhook').item.json.suggested_questions.toJsonString() }}",
+            "reason": "={{ $('Respond to Webhook').item.json.reason }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ref_id",
+              "displayName": "ref_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "meeting_id",
+              "displayName": "meeting_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Questions",
+              "displayName": "Questions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        784,
+        80
+      ],
+      "id": "25ed6a3b-0475-473b-bc0d-91464b83c2ed",
+      "name": "Insert row"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "3lO8PJJkjrN9OoEo",
+          "mode": "list",
+          "cachedResultName": "Questions",
+          "cachedResultUrl": "/projects/KVPeIgLc6UdWw7oK/datatables/3lO8PJJkjrN9OoEo"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "meeting_id",
+              "keyValue": "={{ ($('Webhook1').first().json.body.url.split('/').last()).toString() }}"
+            },
+            {
+              "keyName": "ref_id",
+              "keyValue": "={{$json.output.first().content.first().text.parseJson().id}}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        -432,
+        208
+      ],
+      "id": "777e9059-f507-4483-8a2d-9d8be606ba25",
+      "name": "Get row(s)3",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "0bytUHXiBg2sq9gH",
+          "mode": "list",
+          "cachedResultName": "meeting_buffers",
+          "cachedResultUrl": "/projects/KVPeIgLc6UdWw7oK/datatables/0bytUHXiBg2sq9gH"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "meeting_id",
+              "keyValue": "={{ ($('Webhook1').first().json.body.url.split('/').last()).toString() }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        -1504,
+        208
+      ],
+      "id": "05be205c-a958-4ff1-972e-f87f1a349d24",
+      "name": "Get row(s)2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "49fa19cc-6b03-4699-a0e9-c2bc3e27dd9b",
+              "leftValue": "={{$('Message a model').first().json.output.first().content.first().text.parseJson().id}}",
+              "rightValue": "={{ 100 }}",
+              "operator": {
+                "type": "number",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "98bbb957-64dd-4154-975b-5ad7692b801e",
+              "leftValue": "={{$json}}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "d2cb273d-3b3f-4301-a04e-970fb0fc66a2",
+              "leftValue": "={{$('Message a model').first().json.output.first().content.first().text.parseJson().id}}",
+              "rightValue": "={{ 0 }}",
+              "operator": {
+                "type": "number",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -256,
+        208
+      ],
+      "id": "4f268500-24c0-4f5c-a050-b9355a954dfa",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $('Message a model').first().json.output[0].content[0]\nreturn{\n  json:{\n    \"id\": JSON.parse(input.text).id,\n    \"suggested_questions\": JSON.parse(input.text).suggested_questions,\n    \"reason\": JSON.parse(input.text).reason\n  }\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        272
+      ],
+      "id": "9f56955d-aafe-4e15-8872-0e398ac473db",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=You are a semantic intent classification engine. Your specific job is to map the end of a conversation to a pre-defined ID.\n\n### INSTRUCTIONS:\n1. **Analyze Input:** Read the \"Reference Definitions\" and the \"Transcript\" provided below.\n2. **Focus:** Analyze only the last 3-5 exchanges of the \"Transcript\" to determine the immediate context and intent of the client and based on the intent of conversation from the client side match the id.\n3. **Match:** Compare the recent transcript text against the \"example\" fields in the \"Reference Definitions\". Look for semantic similarity in meaning, not just keyword matching of the client.\n4. **Select ID:**\n   - If the intent matches a specific example, select its corresponding \"id\".\n   - If the intent does NOT match any example, select 0.\n\n### CONSTRAINTS:\n- Output **ONLY** raw JSON.\n- Do NOT use Markdown formatting (no ```json blocks).\n- Do NOT include explanations or extra text.\n- The output structure must be exactly: {\"id\": <integer>}\n\n\n### DATA INPUTS:\n\n**Reference Definitions:**\n{{ $json.output.toJsonString() }}\n**Transcript:**\n{{ $('Code in JavaScript3').first().json.transcript.toJsonString() }}\n\n###Exceptionaly rare scenario\n \n**Exceptional scenario:** If according to the recent transcript of the meeting there is a need to ask other question urgently for example when client mentioned something about \"Grant management\" then output id should be 100 and in that special scenarion for out of refrence data matching output should be in another json format like: {\"id\": 100, \"suggested_questions\": [\"Question1\", \"Question2\"], \"reason\":\"reason for those question here\"}\nhere Qestion1 and Question2 are questions that need to be asked and reason contains definitive small 2-3 liner reason for those questions.\nAGAIN its a reminder to only genrate question with this output formet when there is urgency need like client mentions \"grant management\"\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        -768,
+        208
+      ],
+      "id": "d48b53ba-ab8d-419a-9c09-acf634e12d0f",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "uiG27cIl6pNiwuYb",
+          "name": "OpenAi account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Webhook1": [
+      {
+        "json": {
+          "headers": {
+            "host": "penod.app.n8n.cloud",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+            "content-length": "106",
+            "accept": "*/*",
+            "accept-encoding": "gzip, br",
+            "accept-language": "en-US,en;q=0.9",
+            "cdn-loop": "cloudflare; loops=1; subreqs=1",
+            "cf-connecting-ip": "49.37.162.1",
+            "cf-ew-via": "15",
+            "cf-ipcountry": "IN",
+            "cf-ray": "9ac2621f20eedaa5-SIN",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "cf-worker": "n8n.cloud",
+            "content-type": "application/json",
+            "cookie": "ph_phc_4URIAm1uYfJO7j8kWSe0J8lc8IqnstRLS7Jx8NcakHo_posthog=%7B%22distinct_id%22%3A%22bf26cd65e30866099ae0795e3f000f76b39332ab1c7967b9b0ddeba63f968513%23758b37b8-2f21-4a0b-ba38-56afdf8f44c2%22%2C%22%24sesid%22%3A%5B1745477113374%2C%220196667e-2ecc-7c3d-86f6-c33261fc3464%22%2C1745476267724%5D%2C%22%24epp%22%3Atrue%2C%22%24initial_person_info%22%3A%7B%22r%22%3A%22%24direct%22%2C%22u%22%3A%22https%3A%2F%2Fsaikishore9880.app.n8n.cloud%2Fworkflows%22%7D%7D; rl_user_id=RudderEncrypt%3AU2FsdGVkX19T36DtR%2FZI9cPEnr7LsVGTRWEi9eczHyY%3D; rl_trait=RudderEncrypt%3AU2FsdGVkX19HAev9UVBsaS8idz7juYsi3k1wxABHwEY%3D; rl_group_id=RudderEncrypt%3AU2FsdGVkX1%2F4%2Bq8p2l35rzTrRKskGR%2FNE2pEa%2Fl51ns%3D; rl_group_trait=RudderEncrypt%3AU2FsdGVkX19GiEdLn0EHc0gWGKAW1xtZ%2BtOaj64P4yY%3D; rl_anonymous_id=RudderEncrypt%3AU2FsdGVkX18QMlq0hB1MDD70AZnkWEHuUYBBkGyeOHbp96818MiOVYuriCcamrmvc75GefX%2B7pZIEOoevrERIg%3D%3D; rl_page_init_referrer=RudderEncrypt%3AU2FsdGVkX18ay4IlQXe7JLT0r0XtSEIpGbPj3ps%2B5XY%3D; rl_page_init_referring_domain=RudderEncrypt%3AU2FsdGVkX19ZElmjHK%2BAt83jRLlm8YVrtyv2bK37L7I%3D; _ga=GA1.1.1761575271.1764685941; rl_session=RudderEncrypt%3AU2FsdGVkX1%2BhL%2BkmUf1iB%2F2C4jWYZ7Z9QIY904COwqT8ckMnTJg6S%2BUNQBhp4213ctv38LX7%2BJcybHCQbChzkRjFZi8KuYfp1pf5OgT65er%2FCYBV3Mgcqv1ApozvCgH277fs8eUMslJQBUcCVZnOwA%3D%3D; _fbp=fb.1.1764685940786.253514441419804857; _ga_0SC4FF2FH9=GS2.1.s1764685940$o1$g0$t1764685945$j55$l0$h0",
+            "origin": "chrome-extension://icbggjbhejfkdcjlncbfkanbbmcfaedf",
+            "priority": "u=1, i",
+            "sec-fetch-dest": "empty",
+            "sec-fetch-mode": "cors",
+            "sec-fetch-site": "none",
+            "sec-fetch-storage-access": "active",
+            "x-forwarded-for": "49.37.162.1, 162.158.88.131",
+            "x-forwarded-host": "penod.app.n8n.cloud",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "traefik-prod-users-gwc-32-7487c6b997-xp474",
+            "x-is-trusted": "yes",
+            "x-real-ip": "49.37.162.1"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "url": "https://meet.google.com/omo-grtr-upd",
+            "status": "auto_poll",
+            "timestamp": "2025-12-11T04:54:18.576Z"
+          },
+          "webhookUrl": "https://penod.app.n8n.cloud/webhook/4d78f5e5-8d34-4af9-9bae-3505cbc41bf7",
+          "executionMode": "production"
+        }
+      }
+    ],
+    "HTTP Request": [
+      {
+        "json": {
+          "count": 1,
+          "next": null,
+          "previous": null,
+          "results": [
+            {
+              "id": "445de5cd-6e0e-483b-8fe7-87d99ed3fb94",
+              "meeting_url": {
+                "meeting_id": "ucc-zhkp-xur",
+                "platform": "google_meet"
+              },
+              "bot_name": "Harsh Bot",
+              "join_at": "2025-12-08T11:57:52.606975Z",
+              "recording_config": {
+                "transcript": {
+                  "provider": {
+                    "recallai_streaming": {
+                      "language_code": "en",
+                      "filter_profanity": false,
+                      "mode": "prioritize_low_latency"
+                    }
+                  }
+                },
+                "realtime_endpoints": [
+                  {
+                    "type": "webhook",
+                    "url": "https://n8n.asorbit.site/webhook/67f391a7-8b7e-4600-a89a-b2980cf59691?meeting_id=ucc-zhkp-xur",
+                    "events": [
+                      "transcript.data"
+                    ]
+                  }
+                ],
+                "retention": {
+                  "type": "forever"
+                },
+                "video_mixed_layout": "speaker_view",
+                "video_mixed_mp4": {},
+                "participant_events": {},
+                "meeting_metadata": {},
+                "video_mixed_participant_video_when_screenshare": "overlap",
+                "start_recording_on": "participant_join"
+              },
+              "status_changes": [
+                {
+                  "code": "joining_call",
+                  "message": null,
+                  "created_at": "2025-12-08T11:57:56.200223Z",
+                  "sub_code": null
+                },
+                {
+                  "code": "in_waiting_room",
+                  "message": null,
+                  "created_at": "2025-12-08T11:58:08.801480Z",
+                  "sub_code": null
+                },
+                {
+                  "code": "in_call_not_recording",
+                  "message": null,
+                  "created_at": "2025-12-08T11:58:13.380376Z",
+                  "sub_code": null
+                }
+              ],
+              "recordings": [],
+              "automatic_leave": {
+                "waiting_room_timeout": 1200,
+                "noone_joined_timeout": 1200,
+                "everyone_left_timeout": {
+                  "timeout": 2,
+                  "activate_after": null
+                },
+                "in_call_not_recording_timeout": 3600,
+                "recording_permission_denied_timeout": 30,
+                "silence_detection": {
+                  "timeout": 3600,
+                  "activate_after": 1200
+                },
+                "bot_detection": {
+                  "using_participant_events": {
+                    "timeout": 600,
+                    "activate_after": 1200
+                  }
+                }
+              },
+              "calendar_meetings": [],
+              "metadata": {
+                "my_ref_id": "ucc-zhkp-xur"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "Get row(s)3": [
+      {
+        "json": {}
+      }
+    ],
+    "Message a model": [
+      {
+        "json": {
+          "output": [
+            {
+              "id": "msg_0a7f068ecba2e64700693a4e7c3d18819aae2c8c4dc382a961",
+              "type": "message",
+              "status": "completed",
+              "content": [
+                {
+                  "type": "output_text",
+                  "annotations": [],
+                  "logprobs": [],
+                  "text": "{\"id\":1}"
+                }
+              ],
+              "role": "assistant"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript5": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Pause Recording",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resume Recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)3": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "ccfbde1e-b57b-4f1d-842c-bff20ef805c4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c57db95d31c3ea9019231d945b399327a9f3c6a44673731f460dbcdb48eb2af3"
+  },
+  "id": "690CMokfCq4gpChY",
+  "tags": []
+}

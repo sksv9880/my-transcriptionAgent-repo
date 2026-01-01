@@ -1,0 +1,505 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "d074ca1e-52f9-47af-8587-8c24d431f9cd",
+        "options": {}
+      },
+      "id": "94af43c0-9dbc-409e-aacc-fd1db66beee4",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        -176,
+        256
+      ],
+      "webhookId": "7f176935-cb83-4147-ac14-48c8d747863a",
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4891fa6e-2dd5-4433-925c-5497ec82e8ab",
+              "name": "meeting_url",
+              "type": "string",
+              "value": "={{ $json.body.url }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2985bfc1-28ef-419f-804f-c29991e06ce4",
+      "name": "Scenario 1 Start - Edit Fields1",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        0,
+        0
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "0bytUHXiBg2sq9gH",
+          "mode": "list",
+          "cachedResultName": "meeting_buffers",
+          "cachedResultUrl": "/projects/KVPeIgLc6UdWw7oK/datatables/0bytUHXiBg2sq9gH"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        224,
+        256
+      ],
+      "id": "0b9f3156-b87b-44f4-9be9-7c15da67bef3",
+      "name": "Get row(s)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "0bytUHXiBg2sq9gH",
+          "mode": "list",
+          "cachedResultName": "meeting_buffers",
+          "cachedResultUrl": "/projects/KVPeIgLc6UdWw7oK/datatables/0bytUHXiBg2sq9gH"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $('Limit').item.json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "buffer_text": "={{$('Limit').first().json.buffer_text  + \" \" + $('Code in JavaScript').first().json.new_text_chunk }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "meeting_id",
+              "displayName": "meeting_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Speaker",
+              "displayName": "Speaker",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "buffer_text",
+              "displayName": "buffer_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        864,
+        96
+      ],
+      "id": "c38a8cdb-5c63-4b0c-85c1-189e03598429",
+      "name": "Upsert row(s)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://us-west-2.recall.ai/api/v1/bot",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Token c20b154d1fa8350b7910a3522e91cfe6991adbb7"
+            },
+            {
+              "name": "accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"meeting_url\": \"{{ $json.meeting_url }}\",\n  \"bot_name\": \"CUBE84 Bot\",\n  \"recording_config\": {\n    \"transcript\": {\n      \"provider\": {\n        \"recallai_streaming\": {\n          \"mode\": \"prioritize_low_latency\",\n          \"language_code\": \"en\"\n        }\n      }\n    },\n    \"realtime_endpoints\": [\n      {\n        \"type\": \"webhook\",\n        \"url\": \"https://majic.app.n8n.cloud/webhook/d074ca1e-52f9-47af-8587-8c24d431f9cd?meeting_id={{ $json.meeting_url.split('/').pop().split('?')[0] }}\",\n        \"events\": [\n          \"transcript.data\"\n        ]\n      }\n    ]\n  }\n}",
+        "options": {}
+      },
+      "id": "806149ac-7a3f-414a-a223-fe1a04610870",
+      "name": "Create Recall bot",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        240,
+        0
+      ],
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "G96JFDtvGZ9U3zUm",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "keep": "lastItems"
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        432,
+        256
+      ],
+      "id": "892f35cb-0050-466b-bb14-0329762ef87d",
+      "name": "Limit",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5c0bc3e1-0c1f-442c-9771-87ca87c4c51f",
+              "leftValue": "={{ $json.Speaker }}",
+              "rightValue": "={{ $('Code in JavaScript').item.json.Speaker }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "37718a0d-15b9-4536-8cdb-9ba7d6a03775",
+              "leftValue": "={{ $json.meeting_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        256
+      ],
+      "id": "f48df6b6-41ae-486d-bb64-d0385356391a",
+      "name": "If",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "0bytUHXiBg2sq9gH",
+          "mode": "list",
+          "cachedResultName": "meeting_buffers",
+          "cachedResultUrl": "/projects/KVPeIgLc6UdWw7oK/datatables/0bytUHXiBg2sq9gH"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "meeting_id": "={{ $('Code in JavaScript').item.json.meeting_id }}",
+            "Speaker": "={{ $('Code in JavaScript').item.json.Speaker }}",
+            "buffer_text": "={{ $('Code in JavaScript').item.json.new_text_chunk }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "meeting_id",
+              "displayName": "meeting_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Speaker",
+              "displayName": "Speaker",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "buffer_text",
+              "displayName": "buffer_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        880,
+        400
+      ],
+      "id": "f17ab5ea-eeaa-4cc5-a6f3-1af3f5c3d03f",
+      "name": "Insert row1"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "5b7b0680-b800-4cfb-aa87-a3a11902d019",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -304,
+        32
+      ],
+      "id": "76ae6c2d-b7ab-476c-b8fc-ef23deacd401",
+      "name": "Webhook1",
+      "webhookId": "5b7b0680-b800-4cfb-aa87-a3a11902d019"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get the Incoming Data from Recall Webhook\nconst recallData = $('Webhook').item.json.body; \n// (Note: If using Pin Data, n8n might show it as recallData.data.data... adjust if testing vs production)\n// Based on your pin data, the structure is:\nconst payload = recallData.data; \nconst wordsArray = payload.data.words || [];\nconst metadata = payload.bot.metadata || {};\n\n// 2. Convert Words Array to String\n// Recall sends: [{text: \"Hello\"}, {text: \"World\"}]\n// We want: \"Hello World\"\nconst newTextChunk = wordsArray.map(w => w.text).join(' ');\n\nconst speaker = $input.first().json.body.data.data.participant.name;\n// 3. Get the Meeting ID (passed from Step 1)\n// If metadata is empty (during test), fallback to 'unknown'\nconst meetingId = $input.first().json.query.meeting_id; \n\n// 4. Return Clean Data for the next node\nreturn {\n  json: {\n    meeting_id: meetingId,\n    new_text_chunk: newTextChunk,\n    timestamp: new Date().toISOString(),\n    Speaker: speaker\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        32,
+        256
+      ],
+      "id": "e110674b-64cb-4531-bd84-16dabced9f20",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "connection": "upgrade",
+            "host": "n8n.asorbit.site",
+            "x-real-ip": "44.251.162.208",
+            "x-forwarded-for": "44.251.162.208",
+            "x-forwarded-proto": "https",
+            "content-length": "726",
+            "webhook-id": "msg_35xVoqptUSMde63lLkNCmbYrCIN",
+            "webhook-timestamp": "1764051887",
+            "webhook-signature": "v1,k+wdtshncv4cfAPXqj+61a++jicrZH29ocnp/y0SPCQ=",
+            "content-type": "application/json",
+            "accept": "*/*"
+          },
+          "params": {},
+          "query": {
+            "meeting_id": "zge-ppse-ovs"
+          },
+          "body": {
+            "event": "transcript.data",
+            "data": {
+              "data": {
+                "words": [
+                  {
+                    "text": "everybody",
+                    "start_timestamp": {
+                      "relative": 100.97697448730467,
+                      "absolute": "2025-11-25T06:24:46.351Z"
+                    },
+                    "end_timestamp": {
+                      "relative": 101.53697204589844,
+                      "absolute": "2025-11-25T06:24:46.911Z"
+                    }
+                  }
+                ],
+                "participant": {
+                  "id": 100,
+                  "name": "Harsh Sharma",
+                  "is_host": true,
+                  "platform": "unknown",
+                  "extra_data": {
+                    "google_meet": {
+                      "static_participant_id": "sc1-uAZus_fJRkJa6j8UkCeL5VQtvXKWL4KM6yiRxyk="
+                    }
+                  }
+                }
+              },
+              "transcript": {
+                "id": "805b1223-adf1-46bb-9b20-1b7a738cd93e",
+                "metadata": {}
+              },
+              "realtime_endpoint": {
+                "id": "2bf978d2-fce6-436f-996d-5a9847ed3303",
+                "metadata": {}
+              },
+              "recording": {
+                "id": "040ffc6d-d2bc-415d-9c80-5f2ded31cb81",
+                "metadata": {}
+              },
+              "bot": {
+                "id": "b8e18915-1bbc-40af-9908-c8301d4c86f4",
+                "metadata": {}
+              }
+            }
+          },
+          "webhookUrl": "https://n8n.asorbit.site/webhook/d074ca1e-52f9-47af-8587-8c24d431f9cd",
+          "executionMode": "production"
+        }
+      }
+    ],
+    "Code in JavaScript": [
+      {
+        "json": {
+          "meeting_id": "zge-ppse-ovs",
+          "new_text_chunk": "everybody",
+          "timestamp": "2025-11-25T09:50:10.757Z",
+          "Speaker": "Harsh Sharma"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scenario 1 Start - Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Create Recall bot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Upsert row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Insert row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Scenario 1 Start - Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "adc24ec9-62e9-4344-8823-3e1db836a6f6",
+  "meta": {
+    "instanceId": "c57db95d31c3ea9019231d945b399327a9f3c6a44673731f460dbcdb48eb2af3"
+  },
+  "id": "soPE8ai717nL6H0d",
+  "tags": []
+}
